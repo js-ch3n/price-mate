@@ -3,7 +3,7 @@ package com.shengxin.bijia;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -32,12 +32,15 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 浅色状态栏 + 深色图标，与应用配色一致
-        getWindow().setStatusBarColor(Color.parseColor("#f6f5f2"));
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        // 状态栏与窗口底色跟随深浅色（values / values-night），与页面的 --bg-grouped 一致
+        boolean night = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        getWindow().setStatusBarColor(getColor(R.color.status_bar));
+        getWindow().getDecorView().setSystemUiVisibility(
+                night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#f6f5f2"));
+        webView.setBackgroundColor(getColor(R.color.window_bg));
         setContentView(webView);
 
         WebSettings s = webView.getSettings();
