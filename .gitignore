@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+**/build/
+
+# 本机 SDK 路径
+local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 构建产物（如需发布，请使用 GitHub Release 上传）
+*.apk
+*.aab
+
+# 签名与密钥（请勿提交）
+*.jks
+*.keystore
+key.properties

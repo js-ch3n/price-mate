@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f6f5f2">
+<title>省心比价</title>
+<style>
+  :root {
+    --bg: #f6f5f2;
+    --card: #ffffff;
+    --ink: #20261f;
+    --ink-2: #6f7468;
+    --ink-3: #a3a79b;
+    --line: #e9e7e0;
+    --accent: #0e6e55;
+    --accent-soft: #e9f1ec;
+    --bad: #bf4633;
+    --bad-soft: #f9eeea;
+    --flat-soft: #f1f0ec;
+    --radius: 16px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, "PingFang SC", "HarmonicOS Sans SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 15px;
+    padding-bottom: 76px; -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  /* 顶部 */
+  .app-header { padding: 26px 20px 18px; max-width: 560px; margin: 0 auto; }
+  .app-header h1 { font-size: 24px; font-weight: 700; letter-spacing: .5px; }
+  .app-header .sub { font-size: 12px; color: var(--ink-2); margin-top: 5px; letter-spacing: .3px; }
+  .header-stats { display: flex; gap: 28px; margin-top: 18px; }
+  .header-stats .num { font-size: 22px; font-weight: 650; }
+  .header-stats .lbl { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+
+  .container { padding: 0 16px 28px; max-width: 560px; margin: 0 auto; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+  }
+
+  /* 商品卡 */
+  .thumb {
+    width: 52px; height: 52px; border-radius: 12px; flex-shrink: 0;
+    object-fit: cover; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--accent); font-size: 20px; font-weight: 600;
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .thumb-lg { width: 84px; height: 84px; border-radius: 16px; font-size: 30px; cursor: pointer; position: relative; }
+  .thumb-lg-wrap .img-edit {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(32,38,31,.55); color: #fff; font-size: 10px;
+    text-align: center; padding: 3px 0; letter-spacing: 1px; font-weight: 400;
+  }
+  .product-card { display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: background .15s; }
+  .product-card:active { background: #fafaf7; }
+  .p-name { font-size: 15.5px; font-weight: 600; line-height: 1.4; }
+  .p-meta { font-size: 12px; color: var(--ink-2); margin-top: 5px; }
+  .p-meta .sep { margin: 0 5px; color: var(--ink-3); }
+  .p-right { text-align: right; margin-left: 14px; flex-shrink: 0; }
+  .p-price { font-size: 18px; font-weight: 650; color: var(--accent); }
+  .p-price .u { font-size: 11px; font-weight: 400; color: var(--ink-2); margin-left: 1px; }
+  .p-trend { font-size: 11px; margin-top: 4px; }
+  .trend-up { color: var(--bad); }
+  .trend-down { color: var(--accent); }
+  .trend-flat { color: var(--ink-3); }
+
+  .empty { text-align: center; padding: 52px 24px; color: var(--ink-2); }
+  .empty .mark { font-size: 30px; color: var(--ink-3); margin-bottom: 14px; font-weight: 300; }
+  .empty p { font-size: 13.5px; line-height: 1.9; }
+
+  /* 表单 */
+  .form-group { margin-bottom: 14px; }
+  .form-group > label { display: block; font-size: 12px; color: var(--ink-2); margin-bottom: 6px; letter-spacing: .3px; }
+  input, select, textarea {
+    width: 100%; padding: 12px; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: #fbfaf8; color: var(--ink); outline: none; font-family: inherit;
+    transition: border-color .15s, background .15s;
+  }
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+  select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236f7468' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+  .row2 { display: flex; gap: 10px; }
+  .row2 > * { flex: 1; min-width: 0; }
+  .weight-row { display: flex; gap: 10px; }
+  .weight-row input { flex: 1.6; }
+  .weight-row select { flex: 1; }
+  .input-suffix { position: relative; }
+  .input-suffix .suffix { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 13px; pointer-events: none; }
+
+  .btn {
+    display: block; width: 100%; padding: 14px;
+    background: var(--ink); color: #f6f5f2; border: none;
+    border-radius: 12px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: inherit; letter-spacing: 1px;
+    transition: opacity .15s;
+  }
+  .btn:active { opacity: .85; }
+  .btn-secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn-danger { background: #fff; color: var(--bad); border: 1px solid #ecd8d2; }
+  .btn-sm { width: auto; padding: 7px 14px; font-size: 12.5px; border-radius: 20px; letter-spacing: .5px; background: var(--accent-soft); color: var(--accent); }
+
+  /* 比价结论 */
+  .verdict-box { border-radius: 14px; padding: 16px; margin-bottom: 16px; display: none; border-left: 3px solid transparent; }
+  .verdict-box.show { display: block; }
+  .verdict-box.v-good { background: var(--accent-soft); border-left-color: var(--accent); }
+  .verdict-box.v-bad { background: var(--bad-soft); border-left-color: var(--bad); }
+  .verdict-box.v-flat { background: var(--flat-soft); border-left-color: var(--ink-3); }
+  .v-title { font-size: 15px; font-weight: 650; }
+  .v-good .v-title { color: var(--accent); }
+  .v-bad .v-title { color: var(--bad); }
+  .v-flat .v-title { color: var(--ink-2); }
+  .v-desc { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; line-height: 1.8; }
+  .v-desc b { color: var(--ink); font-weight: 600; }
+
+  .section-title { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 20px 4px 10px; letter-spacing: 1px; }
+
+  /* 详情 */
+  .stat-grid { display: flex; margin-top: 16px; }
+  .stat-grid .st { flex: 1; }
+  .stat-grid .st + .st { border-left: 1px solid var(--line); padding-left: 12px; }
+  .stat-grid .num { font-size: 19px; font-weight: 650; color: var(--accent); }
+  .stat-grid .lbl { font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+
+  .record-item { display: flex; align-items: flex-start; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .record-item:last-child { border-bottom: none; padding-bottom: 2px; }
+  .record-item:first-child { padding-top: 2px; }
+  .r-main { flex: 1; min-width: 0; }
+  .r-date { font-size: 13.5px; font-weight: 550; }
+  .r-info { font-size: 12px; color: var(--ink-2); margin-top: 3px; line-height: 1.5; }
+  .r-note { font-size: 12px; color: var(--ink-3); margin-top: 3px; line-height: 1.5; }
+  .r-right { text-align: right; flex-shrink: 0; max-width: 44%; }
+  .r-unit { font-size: 15px; font-weight: 650; white-space: nowrap; }
+  .r-badge { font-size: 10.5px; padding: 2px 8px; border-radius: 20px; margin-top: 4px; display: inline-block; letter-spacing: .3px; white-space: nowrap; }
+  .b-good { background: var(--accent-soft); color: var(--accent); }
+  .b-bad { background: var(--bad-soft); color: var(--bad); }
+  .b-flat { background: var(--flat-soft); color: var(--ink-2); }
+  .r-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 5px; }
+  .r-actions button {
+    background: none; border: none; color: var(--ink-3); font-size: 11px;
+    padding: 0; font-family: inherit; text-decoration: underline; cursor: pointer;
+  }
+  .r-actions button:active { color: var(--accent); }
+
+  .saved-line { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--ink-2); }
+  .saved-line b { color: var(--accent); font-weight: 650; }
+
+  /* 底部导航 */
+  .tabbar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    display: flex; max-width: 560px; margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar .tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 10px 0 9px; color: var(--ink-3); font-size: 10.5px;
+    cursor: pointer; border: none; background: none; font-family: inherit; letter-spacing: 1px;
+  }
+  .tabbar .tab svg { width: 21px; height: 21px; }
+  .tabbar .tab.active { color: var(--accent); }
+  .tab-add .add-circle {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--ink); color: #f6f5f2;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: -14px; border: 4px solid var(--bg);
+  }
+  .tab-add .add-circle svg { width: 18px; height: 18px; }
+  .tab-add { justify-content: flex-end; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(8px);
+    background: rgba(32,38,31,.94); color: #f6f5f2; padding: 10px 20px;
+    border-radius: 24px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: all .25s; z-index: 99; white-space: nowrap; max-width: 85vw; letter-spacing: .5px;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .search-box { position: relative; margin-bottom: 14px; }
+  .search-box input { padding-left: 36px; font-size: 14px; border-radius: 24px; background: #fff; }
+  .search-box .s-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink-3); display: flex; }
+
+  dialog { border: none; border-radius: 18px; padding: 0; max-width: 86vw; width: 330px; }
+  dialog::backdrop { background: rgba(32,38,31,.4); }
+  .dlg-body { padding: 22px; }
+  .dlg-body h3 { font-size: 16px; margin-bottom: 8px; }
+  .dlg-body p { font-size: 13px; color: var(--ink-2); line-height: 1.8; margin-bottom: 18px; }
+  .dlg-actions { display: flex; gap: 10px; }
+  .dlg-actions .btn { padding: 12px; font-size: 14px; }
+
+  .hint { font-size: 12px; color: var(--ink-3); line-height: 1.8; margin-top: 12px; }
+
+  /* 编辑状态提示条 */
+  .edit-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    border-radius: 12px; padding: 11px 14px; margin-bottom: 14px;
+    font-size: 12.5px; color: var(--accent);
+  }
+  .edit-banner button {
+    background: none; border: none; color: var(--accent); font-size: 12px;
+    text-decoration: underline; font-family: inherit; cursor: pointer; padding: 0;
+  }
+  .rename-btn {
+    background: none; border: 1px solid var(--line); color: var(--ink-2);
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    font-family: inherit; cursor: pointer; margin-left: 8px; flex-shrink: 0;
+  }
+  .settings-desc { font-size: 12.5px; color: var(--ink-2); line-height: 1.8; margin-bottom: 14px; }
+  .settings-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>省心比价</h1>
+  <div class="sub">折算每一克的价格，让便宜有凭有据</div>
+  <div class="header-stats" id="headerStats"></div>
+</div>
+
+<div class="container">
+
+  <div class="view active" id="view-home">
+    <div class="search-box">
+      <span class="s-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+      <input type="search" id="searchInput" placeholder="搜索商品">
+    </div>
+    <div id="productList"></div>
+  </div>
+
+  <div class="view" id="view-add">
+    <div class="edit-banner" id="editBanner" style="display:none">
+      <span id="editBannerText">正在编辑记录</span>
+      <button id="cancelEditBtn">取消修改</button>
+    </div>
+    <div class="form-group">
+      <label>商品</label>
+      <select id="fProduct"><option value="__new__">＋ 新商品…</option></select>
+    </div>
+    <div class="form-group" id="newNameWrap" style="display:none">
+      <input type="text" id="fNewName" placeholder="如：渴望六种鱼猫粮、N1 豆腐猫砂" maxlength="40">
+    </div>
+    <div class="row2">
+      <div class="form-group">
+        <label>购买日期</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="form-group">
+        <label>平台 / 店铺（可选）</label>
+        <input type="text" id="fShop" placeholder="淘宝、京东、拼多多" maxlength="20">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="form-group">
+        <label>总价</label>
+        <div class="input-suffix">
+          <input type="number" id="fPrice" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+          <span class="suffix">元</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>件数</label>
+        <input type="number" id="fQty" inputmode="numeric" step="1" min="1" value="1">
+      </div>
+    </div>
+    <div class="form-group" id="weightGroup">
+      <label>每件净含量（如 1 袋 1.5kg 填 1.5）</label>
+      <div class="weight-row">
+        <input type="number" id="fWeight" inputmode="decimal" step="any" min="0" placeholder="1.5">
+        <select id="fUnit">
+          <option value="kg">kg</option>
+          <option value="jin">斤</option>
+          <option value="g">g</option>
+          <option value="L">L</option>
+          <option value="ml">ml</option>
+          <option value="pc">按件（无规格）</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>备注（可选）</label>
+      <input type="text" id="fNote" placeholder="如：跨店满减、直播间价" maxlength="50">
+    </div>
+
+    <div class="verdict-box" id="verdictBox">
+      <div class="v-title" id="vTitle"></div>
+      <div class="v-desc" id="vDesc"></div>
+    </div>
+
+    <button class="btn" id="saveBtn">保存记录</button>
+    <p class="hint">不同包装也能比：统一按 <span class="num">元/kg</span>（液体 元/L）折算。单位与历史不一致的记录不参与比价。</p>
+  </div>
+
+  <div class="view" id="view-detail">
+    <div id="detailContent"></div>
+  </div>
+
+  <div class="view" id="view-settings">
+    <div class="card">
+      <div class="settings-title">数据备份</div>
+      <p class="settings-desc">数据保存在本机。建议定期导出备份文件，换手机时可导入恢复。</p>
+      <button class="btn btn-secondary" id="exportBtn" style="margin-bottom:10px">导出备份（JSON）</button>
+      <button class="btn btn-secondary" id="importBtn">导入备份</button>
+      <input type="file" id="importFile" accept=".json" style="display:none">
+    </div>
+    <div class="card">
+      <div class="settings-title">清空数据</div>
+      <p class="settings-desc">删除全部商品与记录，不可恢复，请先导出备份。</p>
+      <button class="btn btn-danger" id="clearBtn">清空全部数据</button>
+    </div>
+    <p style="text-align:center;font-size:11px;color:var(--ink-3);margin-top:18px;letter-spacing:1px">省心比价 · v2.2</p>
+  </div>
+
+</div>
+
+<div class="tabbar">
+  <button class="tab active" data-view="view-home" data-tab="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-7h5v7"/></svg>
+    商品
+  </button>
+  <button class="tab tab-add" data-view="view-add" data-tab="add">
+    <span class="add-circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+    记一笔
+  </button>
+  <button class="tab" data-view="view-settings" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.35.95a7 7 0 0 0-2.42-1.4L13.7 2.6h-3.4l-.39 2.54a7 7 0 0 0-2.42 1.4l-2.35-.95-2 3.46 2 1.55A7 7 0 0 0 5 12c0 .48.05.94.14 1.4l-2 1.55 2 3.46 2.35-.95a7 7 0 0 0 2.42 1.4l.39 2.54h3.4l.39-2.54a7 7 0 0 0 2.42-1.4l2.35.95 2-3.46-2-1.55c.09-.46.14-.92.14-1.4z"/></svg>
+    设置
+  </button>
+</div>
+
+<input type="file" id="imgInput" accept="image/*" style="display:none">
+
+<dialog id="nameDlg">
+  <div class="dlg-body">
+    <h3>修改商品名称</h3>
+    <input type="text" id="nameDlgInput" maxlength="40" placeholder="商品名称" style="margin-bottom:16px">
+    <div class="dlg-actions">
+      <button class="btn btn-secondary" id="nameDlgCancel">取消</button>
+      <button class="btn" id="nameDlgOk">保存</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirmDlg">
+  <div class="dlg-body">
+    <h3 id="dlgTitle">确认</h3>
+    <p id="dlgMsg"></p>
+    <div class="dlg-actions">
+      <button class="btn btn-secondary" id="dlgCancel">取消</button>
+      <button class="btn btn-danger" id="dlgOk">删除</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const STORE_KEY = 'pricebook.v1';
+
+/* ========== 数据 ========== */
+let db = load();
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (d && Array.isArray(d.products) && Array.isArray(d.records)) return d;
+  } catch (e) {}
+  return { products: [], records: [] };
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); return true; }
+  catch (e) { return false; }
+}
+function fmt(n, d) { return Number(n).toFixed(d === undefined ? 2 : d); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+function today() { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth()+1).padStart(2,'0') + '-' + String(t.getDate()).padStart(2,'0'); }
+function fmtDate(s) { return s.slice(5).replace('-', '/'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ========== 规格与单价 ========== */
+// 记录字段：weight=每件净含量数值，unit=kg/g/L/ml/pc（旧记录无则按件）
+// 内部基准：固体→克，液体→毫升，按件→件
+function recUnit(r) { return r.unit || 'pc'; }
+function recCat(r) { const u = recUnit(r); return u === 'pc' ? 'pc' : (u === 'L' || u === 'ml' ? 'ml' : 'g'); }
+function weightInBase(r) {
+  const u = recUnit(r), w = r.weight > 0 ? r.weight : 1;
+  if (u === 'kg') return w * 1000;
+  if (u === 'jin') return w * 500;   // 1 斤 = 500g
+  if (u === 'L') return w * 1000;
+  return w; // g / ml / pc
+}
+function baseAmount(r) { return r.qty * weightInBase(r); }        // 总克/毫升/件
+function unitPrice(r) { const a = baseAmount(r); return a > 0 ? r.price / a : r.price; } // 元/克 等
+// 展示用放大倍数与单位名
+function catView(cat) {
+  if (cat === 'g') return { mul: 1000, label: 'kg' };
+  if (cat === 'ml') return { mul: 1000, label: 'L' };
+  return { mul: 1, label: '件' };
+}
+function fmtUnit(perBase, cat) { const v = catView(cat); return '¥' + fmt(perBase * v.mul) + '<span class="u">/' + v.label + '</span>'; }
+function fmtUnitText(perBase, cat) { const v = catView(cat); return '¥' + fmt(perBase * v.mul) + '/' + v.label; }
+const UNIT_LABEL = { kg: 'kg', jin: '斤', g: 'g', L: 'L', ml: 'ml', pc: '件' };
+function specText(r) {
+  const u = recUnit(r);
+  if (u === 'pc') return r.qty + ' 件';
+  return r.qty + ' 件 × ' + (r.weight > 0 ? r.weight : 1) + UNIT_LABEL[u];
+}
+
+/* ========== 统计与比价 ========== */
+function recsOf(pid) {
+  return db.records.filter(r => r.productId === pid)
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
+}
+// 商品统计：以最近一次记录的规格类别为准，只统计同类别记录
+function statsOf(pid) {
+  const all = recsOf(pid);
+  if (!all.length) return null;
+  const cat = recCat(all[all.length - 1]);
+  const rs = all.filter(r => recCat(r) === cat).map(r => ({ ...r, perBase: unitPrice(r) }));
+  const units = rs.map(r => r.perBase);
+  return {
+    rs, cat,
+    min: Math.min(...units), max: Math.max(...units),
+    avg: rs.reduce((a, r) => a + r.price, 0) / rs.reduce((a, r) => a + baseAmount(r), 0), // 总量加权均价
+    last: rs[rs.length - 1]
+  };
+}
+// 与历史（不含本次）同类别记录比较
+function verdict(pid, curPerBase, curBaseAmount, cat, excludeId) {
+  const prev = recsOf(pid).filter(r => recCat(r) === cat && r.id !== excludeId);
+  if (!prev.length) return null;
+  const avg = prev.reduce((a, r) => a + r.price, 0) / prev.reduce((a, r) => a + baseAmount(r), 0);
+  const diff = curPerBase - avg;
+  const pct = avg > 0 ? diff / avg : 0;
+  const money = Math.abs(diff) * curBaseAmount;
+  const moneyTxt = '，整单约' + (diff < 0 ? '省 <b>¥' + fmt(money) + '</b>' : '多花 <b>¥' + fmt(money) + '</b>');
+  let level, title, desc;
+  if (pct <= -0.05) {
+    level = 'good'; title = '超实惠 · 低于均价 ' + fmt(-pct * 100, 1) + '%';
+    desc = '本次 ' + fmtUnitText(curPerBase, cat) + '，历史均价 ' + fmtUnitText(avg, cat) + moneyTxt + '。可以下手，消耗品适合多囤。';
+  } else if (pct < 0) {
+    level = 'good'; title = '挺划算 · 略低于均价';
+    desc = '本次 ' + fmtUnitText(curPerBase, cat) + '，历史均价 ' + fmtUnitText(avg, cat) + moneyTxt + '。';
+  } else if (pct <= 0.10) {
+    level = 'flat'; title = '正常价位 · 接近均价';
+    desc = '本次 ' + fmtUnitText(curPerBase, cat) + '，与历史均价 ' + fmtUnitText(avg, cat) + ' 基本持平' + moneyTxt + '。不急可再等等活动。';
+  } else {
+    level = 'bad'; title = '偏贵 · 高于均价 ' + fmt(pct * 100, 1) + '%';
+    desc = '本次 ' + fmtUnitText(curPerBase, cat) + '，历史均价 ' + fmtUnitText(avg, cat) + moneyTxt + '。除非急用，建议先别买。';
+  }
+  return { level, title, desc, avg, diff };
+}
+function badgeInfo(r, prevRs) {
+  if (!prevRs.length) return null;
+  const prevAvg = prevRs.reduce((a, x) => a + x.price, 0) / prevRs.reduce((a, x) => a + baseAmount(x), 0);
+  const prevMin = Math.min(...prevRs.map(x => x.perBase));
+  if (r.perBase < prevMin - 1e-12) return { cls: 'b-good', txt: '历史新低' };
+  const pct = (r.perBase - prevAvg) / prevAvg;
+  if (pct <= 0) return { cls: 'b-good', txt: '低于均价 ' + fmt(-pct*100, 0) + '%' };
+  if (pct <= 0.10) return { cls: 'b-flat', txt: '接近均价' };
+  return { cls: 'b-bad', txt: '高于均价 ' + fmt(pct*100, 0) + '%' };
+}
+
+/* ========== 视图切换 ========== */
+const tabs = document.querySelectorAll('.tabbar .tab');
+function showView(id, tabEl) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  tabs.forEach(t => t.classList.toggle('active', t === tabEl));
+  window.scrollTo(0, 0);
+}
+tabs.forEach(t => t.addEventListener('click', () => {
+  if (t.dataset.tab === 'add') prepareAddForm();
+  showView(t.dataset.view, t);
+}));
+
+/* ========== 首页 ========== */
+function renderHeader() {
+  const comparable = db.products.filter(p => { const s = statsOf(p.id); return s && s.rs.length >= 2; }).length;
+  document.getElementById('headerStats').innerHTML =
+    '<div><div class="num">' + db.products.length + '</div><div class="lbl">商品</div></div>' +
+    '<div><div class="num">' + db.records.length + '</div><div class="lbl">购买记录</div></div>' +
+    '<div><div class="num">' + comparable + '</div><div class="lbl">可比价商品</div></div>';
+}
+function renderHome() {
+  renderHeader();
+  const kw = document.getElementById('searchInput').value.trim().toLowerCase();
+  const list = db.products.filter(p => !kw || p.name.toLowerCase().includes(kw));
+  const box = document.getElementById('productList');
+  if (!list.length) {
+    box.innerHTML = '<div class="card"><div class="empty"><div class="mark">—</div><p>' +
+      (kw ? '没有找到匹配的商品' :
+        '还没有记录<br>点击底部「记一笔」添加第一次购买<br>下次囤货前，先查一查历史价') + '</p></div></div>';
+    return;
+  }
+  box.innerHTML = list.map(p => {
+    const s = statsOf(p.id);
+    const thumb = p.image
+      ? '<img class="thumb" src="' + p.image + '" alt="">'
+      : '<div class="thumb">' + esc(p.name.trim().charAt(0)) + '</div>';
+    let right;
+    if (s) {
+      let trend = '<div class="p-trend trend-flat">首次记录</div>';
+      if (s.rs.length >= 2) {
+        const d = (s.last.perBase - s.rs[s.rs.length - 2].perBase) / s.rs[s.rs.length - 2].perBase;
+        if (d > 0.001) trend = '<div class="p-trend trend-up">↑ 比上次贵 ' + fmt(d*100, 1) + '%</div>';
+        else if (d < -0.001) trend = '<div class="p-trend trend-down">↓ 比上次省 ' + fmt(-d*100, 1) + '%</div>';
+        else trend = '<div class="p-trend trend-flat">与上次持平</div>';
+      }
+      right = '<div class="p-right"><div class="p-price num">' + fmtUnit(s.last.perBase, s.cat) + '</div>' + trend + '</div>';
+    } else {
+      right = '<div class="p-right" style="font-size:12px;color:var(--ink-3)">暂无记录</div>';
+    }
+    return '<div class="card product-card" data-pid="' + p.id + '">' + thumb +
+      '<div style="flex:1;min-width:0;margin-left:12px">' +
+      '<div class="p-name">' + esc(p.name) + '</div>' +
+      '<div class="p-meta num">' + (s ? s.rs.length + ' 次购买<span class="sep">·</span>均价 ' + fmtUnitText(s.avg, s.cat) + '<span class="sep">·</span>最低 ' + fmtUnitText(s.min, s.cat) : '点击添加购买记录') + '</div>' +
+      '</div>' + right + '</div>';
+  }).join('');
+  box.querySelectorAll('.product-card').forEach(el =>
+    el.addEventListener('click', () => openDetail(el.dataset.pid)));
+}
+document.getElementById('searchInput').addEventListener('input', renderHome);
+
+/* ========== 记一笔 ========== */
+const fProduct = document.getElementById('fProduct');
+const newNameWrap = document.getElementById('newNameWrap');
+const fDate = document.getElementById('fDate');
+const fPrice = document.getElementById('fPrice');
+const fQty = document.getElementById('fQty');
+const fWeight = document.getElementById('fWeight');
+const fUnit = document.getElementById('fUnit');
+const fShop = document.getElementById('fShop');
+const fNote = document.getElementById('fNote');
+const vBox = document.getElementById('verdictBox');
+const saveBtn = document.getElementById('saveBtn');
+const editBanner = document.getElementById('editBanner');
+let editingId = null;   // 非空表示正在修改某条记录
+
+function refreshProductSelect(sel) {
+  fProduct.innerHTML = '<option value="__new__">＋ 新商品…</option>' +
+    db.products.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+  if (sel) fProduct.value = sel;
+  newNameWrap.style.display = fProduct.value === '__new__' ? 'block' : 'none';
+}
+function prepareAddForm(prefPid) {
+  editingId = null;
+  saveBtn.textContent = '保存记录';
+  editBanner.style.display = 'none';
+  refreshProductSelect(prefPid || fProduct.value || '__new__');
+  fDate.value = fDate.value || today();
+  // 继承该商品最近一次的规格
+  const rs = recsOf(fProduct.value);
+  if (rs.length) {
+    const last = rs[rs.length - 1];
+    fUnit.value = recUnit(last);
+    fWeight.value = last.weight > 0 ? last.weight : '';
+  }
+  updateVerdict();
+}
+// 载入一条已有记录到表单进行修改
+function loadRecordForEdit(rid) {
+  const r = db.records.find(x => x.id === rid);
+  if (!r) return;
+  editingId = rid;
+  refreshProductSelect(r.productId);
+  fDate.value = r.date;
+  fPrice.value = r.price;
+  fQty.value = r.qty;
+  fUnit.value = recUnit(r);
+  fWeight.value = r.weight > 0 ? r.weight : '';
+  fShop.value = r.shop || '';
+  fNote.value = r.note || '';
+  saveBtn.textContent = '保存修改';
+  document.getElementById('editBannerText').textContent = '正在修改 ' + r.date + ' 的这条记录';
+  editBanner.style.display = 'flex';
+  showView('view-add', document.querySelector('.tab[data-tab="add"]'));
+  updateVerdict();
+}
+document.getElementById('cancelEditBtn').addEventListener('click', () => {
+  prepareAddForm(curPid);
+  if (curPid) openDetail(curPid);
+});
+fProduct.addEventListener('change', () => {
+  newNameWrap.style.display = fProduct.value === '__new__' ? 'block' : 'none';
+  const rs = recsOf(fProduct.value);
+  if (rs.length) {
+    const last = rs[rs.length - 1];
+    fUnit.value = recUnit(last);
+    fWeight.value = last.weight > 0 ? last.weight : '';
+  }
+  updateVerdict();
+});
+[fPrice, fQty, fWeight].forEach(el => el.addEventListener('input', updateVerdict));
+fUnit.addEventListener('change', updateVerdict);
+document.getElementById('fNewName').addEventListener('input', updateVerdict);
+
+function readFormSpec() {
+  const price = parseFloat(fPrice.value);
+  const qty = parseFloat(fQty.value);
+  const unit = fUnit.value;
+  const weight = unit === 'pc' ? 1 : parseFloat(fWeight.value);
+  if (!(price > 0) || !(qty > 0) || !(weight > 0)) return null;
+  return { price, qty, unit, weight };
+}
+function updateVerdict() {
+  const f = readFormSpec();
+  vBox.classList.remove('show');
+  if (!f) return;
+  let pid = fProduct.value;
+  if (pid === '__new__') {
+    const name = document.getElementById('fNewName').value.trim();
+    if (!name) return;
+    const exist = db.products.find(p => p.name === name);
+    if (exist) pid = exist.id; else return;
+  }
+  const tmp = { price: f.price, qty: f.qty, unit: f.unit, weight: f.weight };
+  const v = verdict(pid, unitPrice(tmp), baseAmount(tmp), recCat(tmp), editingId);
+  if (!v) return;
+  vBox.className = 'verdict-box show v-' + v.level;
+  document.getElementById('vTitle').textContent = v.title;
+  document.getElementById('vDesc').innerHTML = v.desc;
+}
+
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const f = readFormSpec();
+  if (!(parseFloat(fPrice.value) > 0)) { toast('请填写总价'); return; }
+  if (!(parseFloat(fQty.value) > 0)) { toast('件数需大于 0'); return; }
+  if (!f) { toast('请填写每件净含量'); return; }
+  let pid = fProduct.value;
+  if (pid === '__new__') {
+    const name = document.getElementById('fNewName').value.trim();
+    if (!name) { toast('请输入商品名称'); return; }
+    const exist = db.products.find(p => p.name === name);
+    if (exist) pid = exist.id;
+    else {
+      const np = { id: 'p' + Date.now(), name, createdAt: Date.now() };
+      db.products.push(np); pid = np.id;
+    }
+  }
+  const isEdit = !!editingId;
+  const old = isEdit ? db.records.find(r => r.id === editingId) : null;
+  const payload = {
+    productId: pid, date: fDate.value || today(),
+    price: Math.round(f.price * 100) / 100, qty: f.qty, weight: f.weight, unit: f.unit,
+    shop: fShop.value.trim(), note: fNote.value.trim()
+  };
+  if (old) {
+    Object.assign(old, payload);
+    if (!save()) { toast('保存失败，存储空间可能已满'); return; }
+    toast('修改已保存');
+  } else {
+    db.records.push(Object.assign({ id: 'r' + Date.now(), createdAt: Date.now() }, payload));
+    if (!save()) { db.records.pop(); toast('保存失败，存储空间可能已满'); return; }
+    toast('已保存');
+  }
+  fPrice.value = ''; fQty.value = 1; fShop.value = ''; fNote.value = '';
+  vBox.classList.remove('show');
+  editingId = null;
+  saveBtn.textContent = '保存记录';
+  editBanner.style.display = 'none';
+  renderHome();
+  openDetail(pid);
+});
+
+/* ========== 商品详情 ========== */
+let curPid = null;
+function openDetail(pid) {
+  curPid = pid;
+  const p = db.products.find(x => x.id === pid);
+  if (!p) return;
+  const s = statsOf(pid);
+  const box = document.getElementById('detailContent');
+  if (!s) {
+    box.innerHTML = '<div class="card"><div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">' +
+      '<div class="thumb-lg-wrap" id="dImgBtn" style="position:relative;cursor:pointer;flex-shrink:0">' +
+      (p.image ? '<img class="thumb thumb-lg" src="' + p.image + '" alt="">' : '<div class="thumb thumb-lg">' + esc(p.name.trim().charAt(0)) + '</div>') +
+      '<div class="img-edit">' + (p.image ? '更换' : '加图片') + '</div></div>' +
+      '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;flex-wrap:wrap"><span style="font-weight:650;font-size:17px;line-height:1.4">' + esc(p.name) + '</span><button class="rename-btn" id="dRenameBtn">改名</button></div></div></div>' +
+      '<div class="empty"><div class="mark">—</div><p>还没有购买记录</p></div>' +
+      '<button class="btn" id="dAddBtn">记一笔</button></div>' +
+      '<button class="btn btn-danger" id="dDelProduct">删除商品</button>';
+  } else {
+    // 累计节省：与截至当时的均价比较
+    let saved = 0;
+    for (let i = 1; i < s.rs.length; i++) {
+      const prev = s.rs.slice(0, i);
+      const prevAvg = prev.reduce((a, x) => a + x.price, 0) / prev.reduce((a, x) => a + baseAmount(x), 0);
+      saved += Math.max(0, (prevAvg - s.rs[i].perBase) * baseAmount(s.rs[i]));
+    }
+    const list = s.rs.map((r, i) => {
+      const b = badgeInfo(r, s.rs.slice(0, i));
+      const shopTxt = r.shop ? '<span class="sep">·</span>' + esc(r.shop) : '';
+      return '<div class="record-item"><div class="r-main">' +
+        '<div class="r-date num">' + fmtDate(r.date) + '</div>' +
+        '<div class="r-info num">总价 ¥' + fmt(r.price) + '<span class="sep">·</span>' + specText(r) + shopTxt + '</div>' +
+        (r.note ? '<div class="r-note">' + esc(r.note) + '</div>' : '') + '</div>' +
+        '<div class="r-right"><div class="r-unit num" style="color:' + (r.perBase <= s.avg ? 'var(--accent)' : 'var(--bad)') + '">' + fmtUnit(r.perBase, s.cat) + '</div>' +
+        (b ? '<div><span class="r-badge ' + b.cls + '">' + b.txt + '</span></div>' : '') +
+        '<div class="r-actions"><button data-edit="' + r.id + '">修改</button><button data-rid="' + r.id + '">删除</button></div></div></div>';
+    }).reverse().join('');
+    box.innerHTML =
+      '<div class="card"><div style="display:flex;gap:14px;align-items:center">' +
+      '<div class="thumb-lg-wrap" id="dImgBtn" style="position:relative;cursor:pointer;flex-shrink:0">' +
+      (p.image ? '<img class="thumb thumb-lg" src="' + p.image + '" alt="">' : '<div class="thumb thumb-lg">' + esc(p.name.trim().charAt(0)) + '</div>') +
+      '<div class="img-edit">' + (p.image ? '更换' : '加图片') + '</div></div>' +
+      '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;flex-wrap:wrap"><span style="font-weight:650;font-size:17px;line-height:1.4">' + esc(p.name) + '</span><button class="rename-btn" id="dRenameBtn">改名</button></div>' +
+      '<div style="display:flex;align-items:center;gap:12px;margin-top:8px"><span style="font-size:12px;color:var(--ink-2)">' + s.rs.length + ' 次购买</span>' +
+      '<button class="btn btn-sm" id="dAddBtn">＋ 记一笔</button></div></div></div>' +
+      '<div class="stat-grid">' +
+      '<div class="st"><div class="num">' + fmtUnit(s.min, s.cat) + '</div><div class="lbl">历史最低</div></div>' +
+      '<div class="st"><div class="num">' + fmtUnit(s.avg, s.cat) + '</div><div class="lbl">平均单价</div></div>' +
+      '<div class="st"><div class="num">' + s.rs.length + '</div><div class="lbl">购买次数</div></div>' +
+      '</div>' +
+      (saved > 0.01 ? '<div class="saved-line">按当时均价估算，比价以来累计约省 <b class="num">¥' + fmt(saved) + '</b></div>' : '') +
+      '</div>' +
+      (s.rs.length >= 2 ? '<div class="card">' + drawChart(s) + '</div>' : '') +
+      '<div class="section-title">购买记录</div>' +
+      '<div class="card">' + list + '</div>' +
+      '<button class="btn btn-danger" id="dDelProduct">删除该商品及全部记录</button>';
+  }
+  showView('view-detail', null);
+  const addBtn = document.getElementById('dAddBtn');
+  if (addBtn) addBtn.addEventListener('click', () => { prepareAddForm(curPid); showView('view-add', document.querySelector('.tab[data-tab="add"]')); });
+  const imgBtn = document.getElementById('dImgBtn');
+  if (imgBtn) imgBtn.addEventListener('click', () => document.getElementById('imgInput').click());
+  const renameBtn = document.getElementById('dRenameBtn');
+  if (renameBtn) renameBtn.addEventListener('click', () => openRename(p));
+  box.querySelectorAll(".r-actions button[data-edit]").forEach(el => el.addEventListener('click', () => {
+    loadRecordForEdit(el.dataset.edit);
+  }));
+  box.querySelectorAll(".r-actions button[data-rid]").forEach(el => el.addEventListener('click', () => {
+    confirmDlg('删除这条记录？', '删除后不可恢复。', () => {
+      db.records = db.records.filter(r => r.id !== el.dataset.rid); save();
+      toast('已删除'); openDetail(curPid); renderHome();
+    });
+  }));
+  const delP = document.getElementById('dDelProduct');
+  if (delP) delP.addEventListener('click', () => {
+    confirmDlg('删除商品？', '将删除「' + p.name + '」及其全部购买记录，不可恢复。', () => {
+      db.products = db.products.filter(x => x.id !== curPid);
+      db.records = db.records.filter(r => r.productId !== curPid);
+      save(); toast('已删除'); renderHome();
+      showView('view-home', document.querySelector('.tab[data-tab="home"]'));
+    });
+  });
+}
+
+/* 单价走势图（纯 SVG，简约线条） */
+function drawChart(s) {
+  const W = 500, H = 190, padL = 40, padR = 16, padT = 24, padB = 30;
+  const n = s.rs.length;
+  const view = catView(s.cat);
+  const vals = s.rs.map(r => r.perBase * view.mul);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = (hi - lo) || (hi * 0.2) || 1;
+  const yLo = lo - span * 0.35, yHi = hi + span * 0.35;
+  const x = i => padL + (W - padL - padR) * i / (n - 1);
+  const y = v => padT + (H - padT - padB) * (1 - (v - yLo) / (yHi - yLo));
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;display:block">';
+  const avgV = s.avg * view.mul, avgY = y(avgV);
+  svg += '<line x1="' + padL + '" y1="' + avgY + '" x2="' + (W - padR) + '" y2="' + avgY + '" stroke="#0e6e55" stroke-width="1" stroke-dasharray="4 5" opacity=".4"/>';
+  svg += '<text x="' + (W - padR) + '" y="' + (avgY - 6) + '" font-size="10.5" fill="#0e6e55" text-anchor="end" opacity=".8">均价 ' + fmt(avgV) + '</text>';
+  svg += '<polyline points="' + s.rs.map((r, i) => x(i) + ',' + y(vals[i])).join(' ') + '" fill="none" stroke="#9db8ab" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s.rs.forEach((r, i) => {
+    const c = vals[i] <= avgV ? '#0e6e55' : '#bf4633';
+    svg += '<circle cx="' + x(i) + '" cy="' + y(vals[i]) + '" r="4.5" fill="#fff" stroke="' + c + '" stroke-width="2.2"/>';
+    svg += '<text x="' + x(i) + '" y="' + (y(vals[i]) - 12) + '" font-size="11" fill="' + c + '" text-anchor="middle" font-weight="600">' + fmt(vals[i]) + '</text>';
+    svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" font-size="10" fill="#a3a79b" text-anchor="middle">' + fmtDate(r.date) + '</text>';
+  });
+  svg += '</svg>';
+  return svg;
+}
+
+/* ========== 商品图片 ========== */
+document.getElementById('imgInput').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !curPid) return;
+  compressImage(f, dataUrl => {
+    const p = db.products.find(x => x.id === curPid);
+    if (!p) return;
+    p.image = dataUrl;
+    if (save()) { toast('图片已保存'); renderHome(); openDetail(curPid); }
+    else { delete p.image; toast('存储空间不足，请换一张更小的图片'); }
+  });
+});
+function compressImage(file, cb) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 480;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => toast('图片读取失败');
+    img.src = rd.result;
+  };
+  rd.onerror = () => toast('图片读取失败');
+  rd.readAsDataURL(file);
+}
+
+/* ========== 设置 ========== */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const json = JSON.stringify(db, null, 2);
+  const name = '比价备份_' + today() + '.json';
+  if (window.AndroidBridge && AndroidBridge.saveFile) { // APK 内：直接写入下载目录
+    AndroidBridge.saveFile(btoa(unescape(encodeURIComponent(json))), name);
+    toast('已导出到「下载/省心比价」目录');
+    return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('已导出备份文件');
+});
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!(d && Array.isArray(d.products) && Array.isArray(d.records))) throw 0;
+      db = d; save(); refreshProductSelect(); renderHome();
+      toast('导入成功：' + d.products.length + ' 个商品');
+    } catch (err) { toast('文件格式不对，导入失败'); }
+  };
+  rd.readAsText(f); e.target.value = '';
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  confirmDlg('清空全部数据？', '所有商品与购买记录都会被删除，且不可恢复。', () => {
+    db = { products: [], records: [] }; save();
+    refreshProductSelect(); renderHome();
+    showView('view-home', document.querySelector('.tab[data-tab="home"]'));
+    toast('已清空');
+  }, '清空');
+});
+
+/* ========== 商品改名 ========== */
+const nameDlg = document.getElementById('nameDlg');
+function openRename(p) {
+  const inp = document.getElementById('nameDlgInput');
+  inp.value = p.name;
+  nameDlg.showModal();
+  setTimeout(() => { inp.focus(); inp.select(); }, 60);
+}
+document.getElementById('nameDlgCancel').addEventListener('click', () => nameDlg.close());
+document.getElementById('nameDlgOk').addEventListener('click', () => {
+  const v = document.getElementById('nameDlgInput').value.trim();
+  if (!v) { toast('名称不能为空'); return; }
+  const p = db.products.find(x => x.id === curPid);
+  if (!p) return;
+  if (db.products.some(x => x.id !== p.id && x.name === v)) { toast('已有同名商品'); return; }
+  p.name = v;
+  if (!save()) { toast('保存失败'); return; }
+  nameDlg.close();
+  toast('已改名');
+  renderHome();
+  openDetail(curPid);
+});
+
+/* ========== 弹窗 ========== */
+const dlg = document.getElementById('confirmDlg');
+let dlgCb = null;
+function confirmDlg(title, msg, cb, okTxt) {
+  document.getElementById('dlgTitle').textContent = title;
+  document.getElementById('dlgMsg').textContent = msg;
+  document.getElementById('dlgOk').textContent = okTxt || '删除';
+  dlgCb = cb; dlg.showModal();
+}
+document.getElementById('dlgOk').addEventListener('click', () => { dlg.close(); if (dlgCb) dlgCb(); });
+document.getElementById('dlgCancel').addEventListener('click', () => dlg.close());
+
+/* ========== 启动 ========== */
+fDate.value = today();
+renderHome();
+</script>
+</body>
+</html>
