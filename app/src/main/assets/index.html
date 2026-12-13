@@ -312,6 +312,8 @@ button.list-row { cursor: pointer; }
 }
 .field::placeholder { color: var(--placeholder); }
 .field:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+/* 「按件」时净含量不参与折算，输入框置灰但仍保持可读对比度 */
+.field:disabled { color: var(--label-3); cursor: not-allowed; }
 /* 手机上用 inputmode 唤起数字键盘，不显示步进箭头 */
 input[type=number]::-webkit-inner-spin-button,
 input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -746,7 +748,7 @@ dialog.actions {
         <input class="field" type="number" id="fQty" inputmode="numeric" step="1" min="1" value="1">
       </div>
       <div class="form-row" id="weightGroup">
-        <label for="fWeight">每件净含量</label>
+        <label for="fWeight" id="fWeightLabel">每件净含量</label>
         <div class="input-pair">
           <input class="field" type="number" id="fWeight" inputmode="decimal" step="any" min="0" placeholder="1.5">
           <select class="field" id="fUnit" aria-label="净含量单位">
@@ -755,12 +757,13 @@ dialog.actions {
             <option value="g">g</option>
             <option value="L">L</option>
             <option value="ml">ml</option>
+            <option value="zhang">张</option>
             <option value="pc">按件</option>
           </select>
         </div>
       </div>
     </div>
-    <p class="section-foot" style="padding-left:0;padding-right:0">一袋 1.5kg 就填 1.5。不同包装也能比：统一折算成元/kg（液体为元/L），单位类别与历史不一致的记录不参与比价。</p>
+    <p class="section-foot" style="padding-left:0;padding-right:0" id="specHint">一袋 1.5kg 就填 1.5。不同包装也能比：统一折算成元/kg（液体为元/L），单位类别与历史不一致的记录不参与比价。</p>
 
     <div class="verdict" id="verdictBox" hidden>
       <div class="verdict-head">
@@ -856,28 +859,44 @@ const ICON = {
 };
 
 /* ========== 规格与单价 ========== */
-// 记录字段：weight=每件净含量数值，unit=kg/g/L/ml/pc（旧记录无则按件）
-// 内部基准：固体→克，液体→毫升，按件→件
+// 记录字段：weight=每件净含量数值，unit=kg/g/L/ml/zhang/pc（旧记录无则按件）
+// 内部基准：固体→克，液体→毫升，按张→张，按件→件
 function recUnit(r) { return r.unit || 'pc'; }
-function recCat(r) { const u = recUnit(r); return u === 'pc' ? 'pc' : (u === 'L' || u === 'ml' ? 'ml' : 'g'); }
+function recCat(r) {
+  const u = recUnit(r);
+  if (u === 'pc') return 'pc';
+  if (u === 'zhang') return 'zhang';
+  return (u === 'L' || u === 'ml') ? 'ml' : 'g';
+}
 function weightInBase(r) {
   const u = recUnit(r), w = r.weight > 0 ? r.weight : 1;
   if (u === 'kg') return w * 1000;
   if (u === 'jin') return w * 500;   // 1 斤 = 500g
   if (u === 'L') return w * 1000;
-  return w; // g / ml / pc
+  return w; // g / ml / zhang / pc
 }
-function baseAmount(r) { return r.qty * weightInBase(r); }        // 总克/毫升/件
+function baseAmount(r) { return r.qty * weightInBase(r); }        // 总克/毫升/张/件
 function unitPrice(r) { const a = baseAmount(r); return a > 0 ? r.price / a : r.price; } // 元/克 等
 // 展示用放大倍数与单位名
 function catView(cat) {
   if (cat === 'g') return { mul: 1000, label: 'kg' };
   if (cat === 'ml') return { mul: 1000, label: 'L' };
+  if (cat === 'zhang') return { mul: 1, label: '张' };
   return { mul: 1, label: '件' };
 }
-function fmtUnit(perBase, cat) { const v = catView(cat); return '¥' + fmt(perBase * v.mul) + '<span class="u">/' + v.label + '</span>'; }
-function fmtUnitText(perBase, cat) { const v = catView(cat); return '¥' + fmt(perBase * v.mul) + '/' + v.label; }
-const UNIT_LABEL = { kg: 'kg', jin: '斤', g: 'g', L: 'L', ml: 'ml', pc: '件' };
+// 「张」类单价很小（湿厕纸约 ¥0.05–0.12/张），固定 2 位小数会把不同价位压成同一个数。
+// 这里按量级保留 3 位有效数字，最少 2 位、最多 4 位。其余类别维持 2 位。
+function fmtCatNum(val, cat) {
+  if (cat !== 'zhang') return fmt(val);
+  const a = Math.abs(val);
+  if (!(a > 0)) return '0.00';
+  if (a >= 1) return val.toFixed(2);
+  const d = Math.min(4, Math.max(2, 3 - Math.floor(Math.log10(a)) - 1));
+  return val.toFixed(d);
+}
+function fmtUnit(perBase, cat) { const v = catView(cat); return '¥' + fmtCatNum(perBase * v.mul, cat) + '<span class="u">/' + v.label + '</span>'; }
+function fmtUnitText(perBase, cat) { const v = catView(cat); return '¥' + fmtCatNum(perBase * v.mul, cat) + '/' + v.label; }
+const UNIT_LABEL = { kg: 'kg', jin: '斤', g: 'g', L: 'L', ml: 'ml', zhang: '张', pc: '件' };
 function specText(r) {
   const u = recUnit(r);
   if (u === 'pc') return r.qty + ' 件';
@@ -1111,6 +1130,7 @@ function prepareAddForm(prefPid) {
     fUnit.value = recUnit(last);
     fWeight.value = last.weight > 0 ? last.weight : '';
   }
+  syncUnitForm();
   updateVerdict();
 }
 // 载入一条已有记录到表单进行修改
@@ -1124,6 +1144,7 @@ function loadRecordForEdit(rid) {
   fQty.value = r.qty;
   fUnit.value = recUnit(r);
   fWeight.value = r.weight > 0 ? r.weight : '';
+  syncUnitForm();
   fShop.value = r.shop || '';
   fNote.value = r.note || '';
   document.getElementById('addTitle').textContent = '修改记录';
@@ -1170,11 +1191,31 @@ fProduct.addEventListener('change', () => {
     fUnit.value = recUnit(last);
     fWeight.value = last.weight > 0 ? last.weight : '';
   }
+  syncUnitForm();
   updateVerdict();
 });
 [fPrice, fQty, fWeight].forEach(el => el.addEventListener('input', updateVerdict));
 fUnit.addEventListener('change', updateVerdict);
 document.getElementById('fNewName').addEventListener('input', updateVerdict);
+
+// 换单位时同步标签、占位符与填写说明，避免「每件净含量」这种说法误导按张计的商品
+const UNIT_FORM = {
+  kg:    { label: '每件净含量', ph: '1.5', hint: '一袋 1.5kg 就填 1.5。不同包装也能比：统一折算成元/kg，单位类别与历史不一致的记录不参与比价。' },
+  jin:   { label: '每件净含量', ph: '3',   hint: '一斤 500g。统一折算成元/kg，单位类别与历史不一致的记录不参与比价。' },
+  g:     { label: '每件净含量', ph: '500', hint: '一盒 500g 就填 500。统一折算成元/kg，单位类别与历史不一致的记录不参与比价。' },
+  L:     { label: '每件净含量', ph: '2',   hint: '一瓶 2L 就填 2。液体统一折算成元/L，单位类别与历史不一致的记录不参与比价。' },
+  ml:    { label: '每件净含量', ph: '500', hint: '一瓶 500ml 就填 500。液体统一折算成元/L，单位类别与历史不一致的记录不参与比价。' },
+  zhang: { label: '每件张数',   ph: '80',  hint: '一包 80 张就填 80，件数填几包。统一折算成元/张，适合湿厕纸、抽纸这类按张算的消耗品。' },
+  pc:    { label: '每件净含量', ph: '',    hint: '按件比较，不折算净含量。不同规格包装请填净含量或张数，否则没法比价。' }
+};
+function syncUnitForm() {
+  const u = UNIT_FORM[fUnit.value] || UNIT_FORM.kg;
+  document.getElementById('fWeightLabel').textContent = u.label;
+  fWeight.placeholder = u.ph;
+  fWeight.disabled = (fUnit.value === 'pc');
+  document.getElementById('specHint').textContent = u.hint;
+}
+fUnit.addEventListener('change', syncUnitForm);
 
 function readFormSpec() {
   const price = parseFloat(fPrice.value);
@@ -1219,7 +1260,7 @@ saveBtn.addEventListener('click', () => {
   const f = readFormSpec();
   if (!(parseFloat(fPrice.value) > 0)) { toast('请填写总价'); fPrice.focus(); return; }
   if (!(parseFloat(fQty.value) > 0)) { toast('件数需大于 0'); fQty.focus(); return; }
-  if (!f) { toast('请填写每件净含量'); fWeight.focus(); return; }
+  if (!f) { toast(fUnit.value === 'zhang' ? '请填写每件张数' : '请填写每件净含量'); fWeight.focus(); return; }
   let pid = fProduct.value;
   if (pid === '__new__') {
     const name = document.getElementById('fNewName').value.trim();
@@ -1383,7 +1424,7 @@ function drawChart(s, hostWidth) {
     '<div class="chart-sub">最低 ' + fmtUnitText(s.min, s.cat) + ' · 最高 ' + fmtUnitText(s.max, s.cat) + ' · 均价 ' + fmtUnitText(s.avg, s.cat) + '</div>' +
     '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(summary) + '">';
   svg += '<line x1="' + padL + '" y1="' + avgY + '" x2="' + (W - padR) + '" y2="' + avgY + '" style="stroke:var(--separator)" stroke-width="1" stroke-dasharray="3 4"/>';
-  svg += '<text x="' + padL + '" y="' + Math.max(12, avgY - 6) + '" style="fill:var(--label-2);font-size:11px" aria-hidden="true">均价 ' + fmt(avgV) + '</text>';
+  svg += '<text x="' + padL + '" y="' + Math.max(12, avgY - 6) + '" style="fill:var(--label-2);font-size:11px" aria-hidden="true">均价 ' + fmtCatNum(avgV, s.cat) + '</text>';
   svg += '<polyline points="' + s.rs.map((r, i) => x(i).toFixed(1) + ',' + y(vals[i]).toFixed(1)).join(' ') + '" style="fill:none;stroke:var(--label-3)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
   s.rs.forEach((r, i) => {
     const below = vals[i] <= avgV;
@@ -1394,7 +1435,7 @@ function drawChart(s, hostWidth) {
       : '<circle cx="' + cx + '" cy="' + cy + '" r="4" style="fill:var(--bg-cell);stroke:' + c + '" stroke-width="2.2"/>';
     if (labelVal(i)) {
       const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
-      svg += '<text x="' + cx + '" y="' + (y(vals[i]) - 11).toFixed(1) + '" style="fill:' + c + ';font-size:11px;font-weight:600" text-anchor="' + anchor + '" aria-hidden="true">' + fmt(vals[i]) + '</text>';
+      svg += '<text x="' + cx + '" y="' + (y(vals[i]) - 11).toFixed(1) + '" style="fill:' + c + ';font-size:11px;font-weight:600" text-anchor="' + anchor + '" aria-hidden="true">' + fmtCatNum(vals[i], s.cat) + '</text>';
     }
     if (labelDate(i)) {
       const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
