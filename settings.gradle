@@ -8,3 +8,12 @@ pluginManagement {
 }
 rootProject.name = "ShengXinBiJia"
 include ":app"
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        maven { url 'https://mirrors.tencent.com/nexus/repository/maven-public/' }
+        mavenCentral()
+    }
+}

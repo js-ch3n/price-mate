@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 与页面 --bg-grouped 保持一致，避免启动时闪白 -->
+    <!-- 与页面分组背景色保持一致，避免启动时闪白 -->
     <color name="window_bg">#f2f2f7</color>
     <color name="status_bar">#f2f2f7</color>
 </resources>
